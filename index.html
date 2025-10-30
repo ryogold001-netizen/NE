@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ArtSee - 詳解版（観察＋技法詳細）</title>
+<style>
+  :root{
+    --bg:#f6f4f1;
+    --card:#ffffff;
+    --muted:#6b6b6b;
+    --accent:#7aa7c7;
+    --shadow: 0 8px 24px rgba(44,44,44,0.08);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+    background:linear-gradient(180deg,var(--bg),#efeae3);
+    color:#222;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    padding:24px;
+  }
+  header{display:flex;align-items:center;gap:16px;max-width:1100px;margin:0 auto 20px}
+  header h1{margin:0;font-size:1.3rem;color:#294553}
+  header p{margin:0;color:var(--muted);font-size:0.9rem}
+  .layout{max-width:1100px;margin:0 auto;display:grid;grid-template-columns: 1fr 420px;gap:20px}
+  .panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+  .art-view{display:flex;flex-direction:column;gap:12px}
+  .img-wrap{border-radius:12px;overflow:hidden;cursor:zoom-in;display:block;border:1px solid #eee}
+  .img-wrap img{width:100%;height:auto;display:block}
+  .meta{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .meta .title{font-weight:700;font-size:1.05rem}
+  .meta .artist{color:var(--muted);font-size:0.95rem}
+  hr{border:none;border-top:1px solid #f0ece9;margin:12px 0}
+  .tech{background:#fbfbfb;border-radius:10px;padding:10px;margin:8px 0;border:1px solid #f0efee}
+  .label{display:inline-block;background:var(--accent);color:#fff;padding:6px 10px;border-radius:999px;font-size:0.85rem}
+  .controls{display:flex;gap:8px;flex-wrap:wrap}
+  button, .btn{
+    background:#fff;border:1px solid #e6e2de;padding:8px 12px;border-radius:10px;cursor:pointer;font-size:0.95rem
+  }
+  .btn.primary{background:var(--accent);color:#fff;border:none}
+  .details h4{margin:10px 0 6px}
+  .muted{color:var(--muted);font-size:0.95rem}
+  .list{padding-left:18px;margin:6px 0}
+  .right-panel{height:100%;display:flex;flex-direction:column;gap:12px}
+  .search{display:flex;gap:8px;align-items:center}
+  select, input[type="text"]{padding:8px;border-radius:10px;border:1px solid #e6e2de;width:100%}
+  .fav{font-size:0.95rem;color:#c04;cursor:pointer}
+  .zoom-modal{position:fixed;inset:0;background:rgba(0,0,0,0.7);display:none;align-items:center;justify-content:center;padding:20px;z-index:2000}
+  .zoom-modal img{max-width:95%;max-height:95%;border-radius:8px;box-shadow:0 18px 50px rgba(0,0,0,0.5)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+  .thumb{background:#fff;border-radius:10px;padding:8px;cursor:pointer;border:1px solid #f0efee}
+  .thumb img{width:100%;height:120px;object-fit:cover;border-radius:8px}
+  .tech-badge{display:inline-block;background:#eef6fb;color:#24506b;padding:6px 8px;border-radius:8px;font-size:0.85rem;margin-right:6px}
+  .note{background:#fff2e8;padding:8px;border-radius:8px;border:1px solid #f4e7dd;color:#6b3d1d}
+  footer{max-width:1100px;margin:18px auto;color:var(--muted);font-size:0.85rem;text-align:center}
+  @media(max-width:980px){
+    .layout{grid-template-columns:1fr; padding-bottom:60px}
+    header{padding-bottom:12px;flex-direction:column;align-items:flex-start;gap:6px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>ArtSee — 詳解版</h1>
+    <p>名画の画像付き解説。技法・画材・構図・観察ワークを、初心者にも専門家的にも使えるよう詳細に。</p>
+  </div>
+  <div style="margin-left:auto" class="muted">保存はローカル（お気に入り）</div>
+</header>
+
+<div class="layout">
+  <!-- 左：大きな表示 -->
+  <div class="panel art-view">
+    <div class="img-wrap" id="imgWrap" title="拡大する">
+      <img id="mainImg" src="" alt="">
+    </div>
+
+    <div class="meta">
+      <div>
+        <div class="title" id="title">作品タイトル</div>
+        <div class="artist" id="artist">作者 / 年代</div>
+      </div>
+      <div style="text-align:right">
+        <div class="muted" id="origin">出典: Wikimedia Commons</div>
+        <div style="margin-top:6px"><span id="favToggle" class="fav">♡ お気に入り</span></div>
+      </div>
+    </div>
+
+    <hr>
+
+    <div class="details">
+      <div class="tech">
+        <strong>技法：</strong> <span id="techName" class="label">—</span>
+        <div style="margin-top:8px" id="techSummary" class="muted"></div>
+      </div>
+
+      <h4>技法の詳細（専門解説）</h4>
+      <div id="techDetail" class="muted"></div>
+
+      <h4>画材・制作プロセスに関するこだわり</h4>
+      <div id="materials" class="muted"></div>
+
+      <h4>構図・光・色彩の観点（専門メモ）</h4>
+      <div id="composition" class="muted"></div>
+
+      <h4>保存・褪色の注意点（保全メモ）</h4>
+      <div id="conservation" class="muted"></div>
+
+      <h4>観察ワーク（具体的な練習）</h4>
+      <ul id="exercises" class="list muted"></ul>
+
+      <div style="margin-top:12px" class="note">
+        <strong>使い方：</strong> まず画像をゆっくり見る → 下の観察ワークを実行 → 技法説明で「なぜそう見えたか」を確認。
+      </div>
+    </div>
+  </div>
+
+  <!-- 右：一覧・フィルタ -->
+  <aside class="right-panel">
+    <div class="panel">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+        <input id="search" type="text" placeholder="作品名・作者で検索">
+        <select id="techFilter"><option value="">全ての技法でフィルタ</option></select>
+      </div>
+      <div class="controls" style="margin-bottom:12px">
+        <button id="prevBtn">◀ 前へ</button>
+        <button id="nextBtn" class="btn primary">次の名画 ▶</button>
+        <button id="showAll">一覧表示</button>
+      </div>
+
+      <div id="thumbs" class="grid" style="margin-top:12px"></div>
+    </div>
+
+    <div class="panel">
+      <h4>お気に入り</h4>
+      <div id="favs" class="grid"></div>
+    </div>
+  </aside>
+</div>
+
+<!-- 画像拡大モーダル -->
+<div id="zoom" class="zoom-modal" onclick="toggleZoom(false)">
+  <img id="zoomImg" src="" alt="">
+</div>
+
+<footer>ArtSee 詳解版 — 教育目的での観察補助ツール。画像は各出典（Wikimedia Commons）を参照。</footer>
+
+<script>
+/*
+  データ構造：
+  artworks: [
+    {
+      id, title, artist, year, img, source,
+      technique: { key, name, summary, detail },
+      materials: "...",
+      composition: "...",
+      conservation: "...",
+      exercises: [ "...", "..."]
+    }
+  ]
+*/
+
+const artworks = [
+ {
+    id: "vermeer_girl",
+    title: "真珠の耳飾りの少女",
+    artist: "ヨハネス・フェルメール",
+    year: "約1665",
+    img: "https://upload.wikimedia.org/wikipedia/commons/d/d7/Meisje_met_de_parel.jpg",
+    source: "Wikimedia Commons",
+    technique: {
+      key: "chiaroscuro_sfumato",
+      name: "柔らかいスフマート（明暗の微妙な移行）",
+      summary: "輪郭をやわらかくぼかし、微細な明暗差で肌の質感と空間を作る。",
+      detail: `フェルメール作品では、非常に繊細な光の処理と微小な色調変化（スフマート的処理）が特徴です。
+顔の輪郭や頬の陰影は硬い境界線ではなく、層を薄く重ねることで形を作っています。
+レンブラントの強い明暗法とは対照的に、フェルメールは内向きの柔らかい光を用い、表情の心理的深みを演出しています。
+加えて背景の青黒い空間は、画面の色調全体を落ち着かせ、視線を自然に顔に誘導する役割があります。`
+    },
+    materials: `油彩。フェルメールは薄塗りの下地に透明なグレーズを重ね、微妙な色調を作成。
+肌の描写は黄系の下地 → 薄桃色の透明層 → 局所ハイライトの順で重ねることで、光を透過させたような自然な艶感を生み出しています。
+また、鉱物顔料の微粒子が光を反射し、微妙な輝きを与えています。`,
+    composition: `三角構図に近い顔の配置で視線を誘導。目線のわずかな傾きと口元の曖昧さが“表情のミステリー”を生む。
+背景は暗く処理され、前景の顔とのコントラストで立体感が生まれます。
+光源は想定外の自然光で、窓からの柔らかい光が頬や唇を微細に照らしています。`,
+    conservation: `光に弱い有機顔料（ウルトラマリンや鉛白など）や、ニス層の黄変に注意。
+温湿度を一定に保ち、紫外線を遮断。展示環境では直射光を避け、適切な額装で裏打ちやガラス保護が推奨されます。`,
+    exercises: [
+      "顔の輪郭を指で追い、光が徐々に薄れる境界を観察してメモする。",
+      "頬や額を切り出してグレースケールで明度差のみを観察する。",
+      "薄塗りのグレーズを水彩や透明アクリルで再現し、層の重なりで色が透ける感覚を体験する。",
+      "目元・口元の微妙な光と影を比べ、心理表現を分析する。"
+    ]
+  },
+
+  {
+    id: "van_gogh_starry",
+    title: "星月夜",
+    artist: "フィンセント・ファン・ゴッホ",
+    year: "1889",
+    img: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg/1920px-Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg",
+    source: "Wikimedia Commons",
+    technique: {
+      key: "impasto_brushstroke",
+      name: "強い筆触とインパスト（厚塗り）",
+      summary: "絵肌そのものが描写の要素。筆跡や絵の具の盛り上がりが光を生む。",
+      detail: `ゴッホは厚塗りのインパストと強い筆触で、視覚的なエネルギーを画面に宿らせています。
+筆の方向、速度、力の強弱を変えることで渦巻く夜空を表現。
+色彩は感情を表す手段として大胆に使用され、青や黄色のコントラストが視覚的リズムを作り出しています。
+夜空の動きとリズムは、絵を観る者に感情的な共鳴をもたらします。`
+    },
+    materials: `油彩。厚塗りは光の反射を複雑化させ、視点の移動で見え方が変化。
+下塗りに乾性油を用い、層ごとの光沢や陰影を調整。
+ブラシストロークの密度や方向も光学効果に寄与しています。`,
+    composition: `強い曲線と垂直の教会塔が視線の起伏を生み、前景の暗いシルエットが画面の深度を強調。
+渦巻く星々は、画面全体のリズムと動きを支配し、観る者の視線を自然に誘導します。`,
+    conservation: `厚塗り部分の亀裂や浮き、顔料の微細な劣化に注意。
+温湿度の変化に弱く、直射日光や強い照明も避けるべき。
+絵具の層の膨張・収縮により亀裂が進行する可能性があります。`,
+    exercises: [
+      "短いブラシストロークで空の一部を再現し、筆の方向で“流れ”を感じる。",
+      "色の厚みや光の反射を意識して小面積で厚塗り実験。",
+      "青と黄色の色彩対比の心理的効果を観察。",
+      "渦巻きの動きが視線誘導にどう影響するかを分析。"
+    ]
+  },
+
+  {
+    id: "katsushika_hokusai_wave",
+    title: "神奈川沖浪裏（富嶽三十六景）",
+    artist: "葛飾北斎",
+    year: "1830–1833",
+    img: "https://upload.wikimedia.org/wikipedia/commons/0/0a/The_Great_Wave_off_Kanagawa.jpg",
+    source: "Wikimedia Commons",
+    technique: {
+      key: "ukiyo-e_print",
+      name: "浮世絵の版画技法（線と平塗り）",
+      summary: "輪郭線と平面的な色面で強い構図とリズムを作る。印刷独特の色の重なりと木版の風合いが特徴。",
+      detail: `北斎は彫りと摺りの技術を最大限に活用。太く明確な輪郭線が波の動きを力強く演出。
+刷毛摺りで色のグラデーションを作り、顔料の質感が画面の立体感に寄与しています。
+構図の大胆さ、波の曲線、遠景の富士山との対比が視覚的緊張感を生み、動きと静寂の共存を表現。`
+    },
+    materials: `木版多色刷り。藍や赤などの顔料の選択、版木の彫りの精度、摺りの圧力や回数が最終的な画面の美しさを決定。
+紙質も発色に影響するため、選定が重要。`,
+    composition: `前景の巨大な波と遠景の富士山が遠近感とスケール感を同時に提示。
+波の曲線と直線の舟の動線が視覚的リズムを生み、画面全体を躍動させています。`,
+    conservation: `版画は光による顔料の退色や紙の酸化に弱い。UVカットガラスや湿度管理が重要。
+原本保存では、折れ・擦れ・湿気に注意する必要があります。`,
+    exercises: [
+      "波の輪郭線をトレースして構図の力を体感。",
+      "簡易版画を紙に刷ることで線と色面の関係を学ぶ。",
+      "遠近感と躍動感の演出を模写で体験。",
+      "色の濃淡とグラデーションが動きを生む仕組みを観察。"
+    ]
+  },
+
+  {
+    id: "mona_lisa",
+    title: "モナ・リザ",
+    artist: "レオナルド・ダ・ヴィンチ",
+    year: "1503–1506",
+    img: "https://upload.wikimedia.org/wikipedia/commons/6/6a/Mona_Lisa.jpg",
+    source: "Wikimedia Commons",
+    technique: {
+      key: "sfumato",
+      name: "スフマート（輪郭をぼかす）",
+      summary: "輪郭をぼかすことで肌や背景に奥行きと自然な光を表現。",
+      detail: `レオナルドは微細な油彩層を重ねることで、硬い輪郭線を避け、形態と光を自然に融合させています。
+特に口元や目元の微妙な陰影は、観る角度や光によって表情が変わる「神秘性」を生み出します。
+背景の大気遠近法も、遠景の山や川を淡く描くことで空間の広がりを強調しています。`
+    },
+    materials: `油彩、木板。薄い層を重ねるグレーズ技法で肌の透明感を表現。
+鉛白やオーカーなど、天然鉱物顔料を巧みに使用。`,
+    composition: `三角構図を基調とし、人物の目線と手の位置が自然な視線誘導を作る。
+背景の柔らかい空気遠近法と前景の鮮明さの対比により、立体感と深みを生む。`,
+    conservation: `木板の膨張・収縮による亀裂、油彩層の微細な剥離、ニスの黄変に注意。
+温湿度管理が必須。光の強い展示は避ける。`,
+    exercises: [
+      "目元や口元の陰影をグレースケールで観察し、スフマートの効果を理解。",
+      "背景と前景の色調差を比べ、奥行きの演出を体験。",
+      "三角構図の頂点と目線の関係を図で整理して分析。"
+    ]
+  },
+
+  {
+    id: "rembrandt_nightwatch",
+    title: "夜警",
+    artist: "レンブラント・ファン・レイン",
+    year: "1642",
+    img: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/The_Night_Watch_-_HD.jpg/1920px-The_Night_Watch_-_HD.jpg",
+    source: "Wikimedia Commons",
+    technique: {
+      key: "chiaroscuro",
+      name: "キアロスクーロ（明暗対比）",
+      summary: "強い明暗のコントラストで立体感と空間感を演出。",
+      detail: `レンブラントは光のスポット効果を用いて、人物群の中で主要な人物を際立たせています。
+背景を暗くし、手前の人物を光で強調することで、画面全体にドラマチックな緊張感を生みます。
+また、厚塗りの油彩と筆触の変化で、衣装や肌の質感を生き生きと表現しています。`
+    },
+    materials: `油彩、カンバス。厚塗りのインパストと薄塗りのグレーズの併用で光と影の階調を豊かに表現。
+光沢や質感の違いを巧みにコントロール。`,
+    composition: `中央の人物を中心に動線と視線が複雑に交差。
+画面の奥行きと群像の位置関係を計算し、視覚的物語性を強化。`,
+    conservation: `厚塗り部の亀裂、カンバスの変形、絵具の剥落に注意。
+展示環境は安定した温湿度とUVカット必須。`,
+    exercises: [
+      "光が当たる部分と影の部分の明度差を観察して分析。",
+      "群像の視線や動線を図解して構図の仕組みを理解。",
+      "筆触の方向と厚みを再現する練習を少量で試す。"
+    ]
+  },
+
+  {
+    id: "kandinsky_composition8",
+    title: "コンポジションVIII",
+    artist: "ワシリー・カンディンスキー",
+    year: "1923",
+    img: "https://upload.wikimedia.org/wikipedia/commons/b/b4/Vassily_Kandinsky%2C_1913_-_Composition_7.jpg",
+    source: "Wikimedia Commons",
+    technique: {
+      key: "abstract_geometry",
+      name: "抽象幾何学",
+      summary: "幾何学的形態と色彩の配置で視覚的リズムと感情を表現。",
+      detail: `カンディンスキーは形と色の相互作用を音楽的リズムに例え、感情を視覚化。
+線・円・三角形・多角形などを配置し、色の明暗・彩度・補色関係で画面の動きと均衡を演出。
+抽象画でありながら、視覚的に安定した構図と動きの緊張感を両立させています。`
+    },
+    materials: `油彩・カンバス。色面の平滑塗りと線描の精密さを組み合わせ、抽象的秩序と調和を表現。`,
+    composition: `中心から放射状に広がる形や線の交差で視線の流れを誘導。
+形と色のバランスが、抽象ながら視覚的ストーリーを作り出す。`,
+    conservation: `油彩層の亀裂、色の退色に注意。特に鮮やかな原色は光に敏感。
+展示では直射光を避け、安定した温湿度を保持。`,
+    exercises: [
+      "線と形を紙にトレースして視線の流れを確認。",
+      "補色や彩度の違いが心理的印象にどう影響するか観察。",
+      "形と色の組み合わせを自分で再配置してリズムを作る練習。",
+      "抽象画の中で視線の起伏や動きを分析。"
+    ]
+ },
+
+ {
+    id: "impression_sunrise",
+    title: "印象・日の出",
+    artist: "クロード・モネ",
+    year: "1872",
+    img: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/Monet_-_Impression%2C_Sunrise.jpg/1920px-Monet_-_Impression%2C_Sunrise.jpg",
+    source: "Wikimedia Commons",
+    technique: {
+      key: "impressionism",
+      name: "印象派の筆触",
+      summary: "短く速い筆触と光の効果で瞬間の印象を表現。",
+      detail: `モネは対象の細部よりも光や色の変化、雰囲気を重視して描きました。
+水面や空の反射は筆触を重ね、透明感と揺らぎを生み出します。
+輪郭は曖昧で、観る人の目に任せることで「印象」を与える構図です。`
+    },
+    materials: `油彩、カンバス。薄塗りと重ね塗りを組み合わせ、筆触の方向や強弱で光の効果を表現。`,
+    composition: `水平線を低めに配置し、日の出と船のシルエットで遠近感を演出。
+光の反射を対角線的に配置して、視線が画面全体に流れるよう計算。`,
+    conservation: `油彩の黄変やカンバスの伸縮に注意。
+水彩的軽さを出すための薄塗り層が損傷しやすいので、安定した展示環境が必要。`,
+    exercises: [
+      "水面や空の反射の色の変化を観察して色調ノートに記録。",
+      "筆触の方向と筆圧の違いを小スケッチで再現。",
+      "輪郭を意識せず、色と光で形を表現する練習。",
+      "日の出の光の位置と水面の反射の関係を図解して理解。"
+    ]
+  }
+];
+
+// UI要素参照
+const mainImg = document.getElementById('mainImg');
+const titleEl = document.getElementById('title');
+const artistEl = document.getElementById('artist');
+const techNameEl = document.getElementById('techName');
+const techSummaryEl = document.getElementById('techSummary');
+const techDetailEl = document.getElementById('techDetail');
+const materialsEl = document.getElementById('materials');
+const compositionEl = document.getElementById('composition');
+const conservationEl = document.getElementById('conservation');
+const exercisesEl = document.getElementById('exercises');
+const originEl = document.getElementById('origin');
+const favToggle = document.getElementById('favToggle');
+
+const thumbs = document.getElementById('thumbs');
+const favs = document.getElementById('favs');
+const techFilter = document.getElementById('techFilter');
+const search = document.getElementById('search');
+
+let index = 0;
+let current = artworks[0];
+
+// 初期化：サムネイル生成・フィルタ一覧
+function init(){
+  renderThumbs(artworks);
+  populateTechFilter();
+  loadFavorites();
+  showAt(index);
+}
+function populateTechFilter(){
+  const keys = [...new Map(artworks.map(a=>[a.technique.key,a.technique.name])).values()];
+  const unique = Array.from(new Set(artworks.map(a=>a.technique.key))).map(k=>{
+    return artworks.find(a=>a.technique.key===k).technique;
+  });
+  unique.forEach(t=>{
+    const opt = document.createElement('option');
+    opt.value = t.key; opt.textContent = t.name;
+    techFilter.appendChild(opt);
+  });
+}
+
+// サムネイルレンダ
+function renderThumbs(list){
+  thumbs.innerHTML = '';
+  list.forEach((a,i)=>{
+    const div = document.createElement('div'); div.className='thumb';
+    div.innerHTML = `<img src="${a.img}" alt="${a.title}"><div style="margin-top:6px"><strong style="font-size:0.95rem">${a.title}</strong><div class="muted" style="font-size:0.85rem">${a.artist}</div></div>`;
+    div.onclick = ()=>{ index = i; showAt(i); };
+    thumbs.appendChild(div);
+  });
+}
+
+// 表示
+function showAt(i){
+  current = artworks[i];
+  index = i;
+  mainImg.src = current.img;
+  titleEl.textContent = current.title;
+  artistEl.textContent = `${current.artist} — ${current.year}`;
+  originEl.textContent = `出典: ${current.source}`;
+  techNameEl.textContent = current.technique.name;
+  techSummaryEl.textContent = current.technique.summary;
+  techDetailEl.textContent = current.technique.detail;
+  materialsEl.textContent = current.materials;
+  compositionEl.textContent = current.composition;
+  conservationEl.textContent = current.conservation;
+  renderExercises(current.exercises);
+  updateFavUI();
+  scrollToTop();
+}
+function renderExercises(list){
+  exercisesEl.innerHTML = '';
+  list.forEach(l=>{
+    const li = document.createElement('li'); li.textContent = l;
+    exercisesEl.appendChild(li);
+  });
+}
+function scrollToTop(){ window.scrollTo({top:0,behavior:'smooth'}); }
+
+// ナビ
+document.getElementById('nextBtn').addEventListener('click', ()=> {
+  index = (index + 1) % artworks.length;
+  showAt(index);
+});
+document.getElementById('prevBtn').addEventListener('click', ()=> {
+  index = (index - 1 + artworks.length) % artworks.length;
+  showAt(index);
+});
+
+// サムネイル一覧ボタン
+document.getElementById('showAll').addEventListener('click', ()=> {
+  thumbs.scrollIntoView({behavior:'smooth'});
+});
+
+// ズーム
+const zoom = document.getElementById('zoom');
+const zoomImg = document.getElementById('zoomImg');
+document.getElementById('imgWrap').addEventListener('click', ()=> {
+  zoomImg.src = current.img; toggleZoom(true);
+});
+function toggleZoom(show){
+  zoom.style.display = show ? 'flex' : 'none';
+}
+
+// 検索
+search.addEventListener('input', (e)=>{
+  const q = e.target.value.trim().toLowerCase();
+  const list = artworks.filter(a=> (a.title + ' ' + a.artist).toLowerCase().includes(q));
+  renderThumbs(list);
+});
+
+// フィルタ
+techFilter.addEventListener('change', ()=>{
+  const val = techFilter.value;
+  if(!val){ renderThumbs(artworks); return; }
+  const list = artworks.filter(a=> a.technique.key === val);
+  renderThumbs(list);
+});
+
+// お気に入り（localStorage）
+function loadFavorites(){
+  const fav = JSON.parse(localStorage.getItem('artsee_favs') || "[]");
+  renderFavs(fav);
+}
+function toggleFavorite(){
+  const fav = JSON.parse(localStorage.getItem('artsee_favs') || "[]");
+  const exists = fav.includes(current.id);
+  if(exists){
+    const idx = fav.indexOf(current.id);
+    fav.splice(idx,1);
+  } else {
+    fav.push(current.id);
+  }
+  localStorage.setItem('artsee_favs', JSON.stringify(fav));
+  renderFavs(fav);
+  updateFavUI();
+}
+favToggle.addEventListener('click', toggleFavorite);
+function updateFavUI(){
+  const fav = JSON.parse(localStorage.getItem('artsee_favs') || "[]");
+  favToggle.textContent = fav.includes(current.id) ? "♥ お気に入り済み" : "♡ お気に入り";
+}
+function renderFavs(list){
+  favs.innerHTML = '';
+  list.forEach(id=>{
+    const a = artworks.find(x=>x.id===id);
+    if(!a) return;
+    const div = document.createElement('div'); div.className='thumb';
+    div.innerHTML = `<img src="${a.img}" alt="${a.title}"><div style="margin-top:6px"><strong style="font-size:0.9rem">${a.title}</strong><div class="muted" style="font-size:0.8rem">${a.artist}</div></div>`;
+    div.onclick = ()=>{ index = artworks.indexOf(a); showAt(index); };
+    favs.appendChild(div);
+  });
+}
+
+// 初期化
+init();
+
+// クリックでモーダル閉じる（外側はclose）
+zoom.addEventListener('click', (e)=>{
+  if(e.target === zoom) toggleZoom(false);
+});
+</script>
+
+</body>
+</html>
